@@ -2,12 +2,11 @@ package main
 
 import (
 	"context"
-	"encoding/json"
+	"fmt"
 	"main/frontend"
 	"main/lib/imagecolorsort"
 	"main/lib/killstorage-duckdb"
-	"main/lib/levelcoords"
-	"os"
+	"main/lib/wt"
 	"slices"
 	"strings"
 
@@ -43,17 +42,19 @@ func getSortedLevelStats(ctx context.Context) ([]frontend.LevelStat, error) {
 	return levels, nil
 }
 
-func getLevelOffsets(level string) (levelcoords.LevelCoords, error) {
-	return levelcoords.GetLevelCoordsCached(cfg.GetDString("cache/offsets.json", "cacheOffsets"),
-		cfg.GetDString("https://raw.githubusercontent.com/gszabi99/War-Thunder-Datamine/refs/heads/master/aces.vromfs.bin_u/", "urls", "levelCoordsPrefix"),
-		level)
+func getLevelOffsets(level string) (wt.LevelCoords, error) {
+	c, ok := gameResources.Levels[level]
+	if !ok {
+		return c, fmt.Errorf("no coordinates for level %q", level)
+	}
+	return c, nil
 }
 
 func levelToLocalized(n string) string {
 	k := strings.TrimPrefix(n, "levels/")
 	k = strings.TrimSuffix(k, ".bin")
 	k, isWinter := strings.CutSuffix(k, "_snow")
-	name, ok := levelNames["location/"+k]
+	name, ok := gameResources.LevelNames["location/"+k]
 	if !ok {
 		log.Warn().Str("level", n).Str("k", k).Msg("unmatched locale name")
 		return n
@@ -63,20 +64,4 @@ func levelToLocalized(n string) string {
 		name += " (winter)"
 	}
 	return name
-}
-
-var (
-	levelNames = map[string]string{}
-)
-
-func initLevelNames() {
-	levelNamesPath := cfg.GetDString("levelnames.json", "levelNames")
-	lnBytes, err := os.ReadFile(levelNamesPath)
-	if err != nil {
-		log.Err(err).Str("path", levelNamesPath).Msg("reading level names")
-	}
-	err = json.Unmarshal(lnBytes, &levelNames)
-	if err != nil {
-		log.Err(err).Str("path", levelNamesPath).Msg("parsing level names")
-	}
 }

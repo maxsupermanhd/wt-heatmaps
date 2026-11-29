@@ -49,7 +49,7 @@ func makeHTTPServeMux() http.HandlerFunc {
 	mux.HandleFunc("GET /api/v1/posStat", httpLog(servePosStat))
 
 	mux.HandleFunc("GET /debug/duckdbmemory", httpLog(serveDebugDuckdbMemory))
-	mux.HandleFunc("GET /debug/wpcost", httpLog(serveDebugWpcost))
+	mux.HandleFunc("GET /debug/vehicles", httpLog(serveDebugVehicles))
 
 	for _, oldPage := range []string{"missions", "clans", "players", "sessions"} {
 		mux.HandleFunc("GET /"+oldPage, httpLog(servePermaRedirect("/")))
@@ -129,7 +129,7 @@ func serveIndex(w http.ResponseWriter, r *http.Request) templ.Component {
 	// 	return frontend.Page(frontend.TextNode("something went really wrong"))
 	// }
 	// slices.Sort(vehicles)
-	return frontend.Page(frontend.Index(levels, vehicleEconomyCatalog.GetRankMax()))
+	return frontend.Page(frontend.Index(levels, gameResources.Vehicles.RankMax))
 }
 
 func serveAreaArrows(w http.ResponseWriter, r *http.Request) {
@@ -243,7 +243,7 @@ func serveAreaStats(w http.ResponseWriter, r *http.Request) templ.Component {
 	for i, v := range stats {
 		vehicleName := strings.TrimPrefix(v.Vehicle, "tankmodels/")
 		rows[i] = frontend.AreaVehicleStat{
-			Vehicle: frontendVehicle(vehicleName, vehicleEconomyCatalog.Vehicles[vehicleName]),
+			Vehicle: frontendVehicle(vehicleName),
 			Kills:   v.Kills,
 			Deaths:  v.Deaths,
 		}
@@ -395,11 +395,11 @@ func ggStrings(ctx *gg.Context, ox, oy float64, colBg, colFg color.RGBA, vals ..
 	return ctx
 }
 
-func serveDebugWpcost(w http.ResponseWriter, r *http.Request) {
+func serveDebugVehicles(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 	e := json.NewEncoder(w)
 	e.SetIndent("", "\t")
-	e.Encode(vehicleEconomyCatalog.Vehicles)
+	e.Encode(gameResources.Vehicles.Vehicles)
 }
 
 func serveDebugDuckdbMemory(w http.ResponseWriter, r *http.Request) {

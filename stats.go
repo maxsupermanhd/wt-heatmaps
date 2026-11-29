@@ -108,19 +108,13 @@ func statsGetByVehicles(ctx context.Context) ([]frontend.StatsTable, error) {
 		log.Err(err).Msg("cache update amounts by br")
 		return nil, err
 	}
-	vehicles := map[string]int{}
-	for br := range vehicleEconomyCatalog.GetRankMax() {
-		for _, v := range vehicleEconomyCatalog.GetAllByRank(br) {
-			vehicles[strings.TrimPrefix(v, "tankmodels/")] = br
-		}
-	}
 	byBR := map[int]int{}
 	for v, c := range byVehicle {
-		br, ok := vehicles[strings.TrimPrefix(v, "tankmodels/")]
+		vehicle, ok := gameResources.Vehicles.Vehicles[strings.TrimPrefix(v, "tankmodels/")]
 		if !ok {
 			continue
 		}
-		byBR[br] = byBR[br] + c
+		byBR[vehicle.Rank] += c
 	}
 	tableByBR := frontend.StatsTable{
 		Caption:      "Records by BR<br/>at " + time.Now().Format(time.DateTime),
@@ -170,9 +164,10 @@ func statsGetByVehicles(ctx context.Context) ([]frontend.StatsTable, error) {
 	}
 	for _, vp := range vehiclesSlice {
 		name := strings.TrimPrefix(vp.name, "tankmodels/")
+		vehicle := frontendVehicle(name)
 		tableByVehicles.Rows = append(tableByVehicles.Rows, []templ.Component{
-			frontend.VehicleLabel(frontendVehicle(name, vehicleEconomyCatalog.Vehicles[name])),
-			frontend.TextNode(frontend.BRString(vehicles[name])),
+			frontend.VehicleLabel(vehicle),
+			frontend.TextNode(frontend.BRString(vehicle.Rank)),
 			frontend.TextNode(strconv.Itoa(vp.count)),
 		})
 	}

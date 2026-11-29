@@ -4,8 +4,6 @@ import (
 	"main/lib/killstorage-duckdb"
 	"net/url"
 	"time"
-
-	"github.com/rs/zerolog/log"
 )
 
 func isDefaultQuery(vals url.Values) bool {
@@ -65,44 +63,7 @@ func buildKillQuery(q url.Values) killstorage.QueryConditions {
 	if val := urlValueInt(q, "killTimeMax"); val != nil {
 		kq.QueryWithKillTimeMax(time.Duration(*val) * time.Second)
 	}
-	killerVehicles := vehicleEconomyCatalog.GetAllInRange(urlValueInt(q, "killerBattleRatingMin"), urlValueInt(q, "killerBattleRatingMax"))
-	if val := q.Get("killerVehicleClass"); val != "" {
-		log.Info().Str("killerVehicleClass", val).Msg("killerVehicleClass")
-		if killerVehicles == nil {
-			killerVehicles = []string{}
-			for k, v := range vehicleEconomyCatalog.Vehicles {
-				if v.UnitClass == val {
-					killerVehicles = append(killerVehicles, k)
-				}
-			}
-		} else {
-			filtered := []string{}
-			for _, v := range killerVehicles {
-				if vehicleEconomyCatalog.Vehicles[v].UnitClass == val {
-					filtered = append(filtered, v)
-				}
-			}
-			killerVehicles = filtered
-		}
-	}
-	if val := q.Get("killerVehicleCountry"); val != "" {
-		if killerVehicles == nil {
-			killerVehicles = []string{}
-			for k, v := range vehicleEconomyCatalog.Vehicles {
-				if v.Country == val {
-					killerVehicles = append(killerVehicles, k)
-				}
-			}
-		} else {
-			filtered := []string{}
-			for _, v := range killerVehicles {
-				if vehicleEconomyCatalog.Vehicles[v].Country == val {
-					filtered = append(filtered, v)
-				}
-			}
-			killerVehicles = filtered
-		}
-	}
+	killerVehicles := gameResources.Vehicles.Filter(urlValueInt(q, "killerBattleRatingMin"), urlValueInt(q, "killerBattleRatingMax"), q.Get("killerVehicleClass"), q.Get("killerVehicleCountry"))
 	// nil means no vehicle filter, empty means a filter that matches no vehicle
 	if killerVehicles != nil && len(killerVehicles) == 0 {
 		kq.QueryWithArbitrary("killer_vehicle", "false")
@@ -112,43 +73,7 @@ func buildKillQuery(q url.Values) killstorage.QueryConditions {
 		}
 		kq.QueryWithKillerVehicles(killerVehicles)
 	}
-	victimVehicles := vehicleEconomyCatalog.GetAllInRange(urlValueInt(q, "victimBattleRatingMin"), urlValueInt(q, "victimBattleRatingMax"))
-	if val := q.Get("victimVehicleClass"); val != "" {
-		if victimVehicles == nil {
-			victimVehicles = []string{}
-			for k, v := range vehicleEconomyCatalog.Vehicles {
-				if v.UnitClass == val {
-					victimVehicles = append(victimVehicles, k)
-				}
-			}
-		} else {
-			filtered := []string{}
-			for _, v := range victimVehicles {
-				if vehicleEconomyCatalog.Vehicles[v].UnitClass == val {
-					filtered = append(filtered, v)
-				}
-			}
-			victimVehicles = filtered
-		}
-	}
-	if val := q.Get("victimVehicleCountry"); val != "" {
-		if victimVehicles == nil {
-			victimVehicles = []string{}
-			for k, v := range vehicleEconomyCatalog.Vehicles {
-				if v.Country == val {
-					victimVehicles = append(victimVehicles, k)
-				}
-			}
-		} else {
-			filtered := []string{}
-			for _, v := range victimVehicles {
-				if vehicleEconomyCatalog.Vehicles[v].Country == val {
-					filtered = append(filtered, v)
-				}
-			}
-			victimVehicles = filtered
-		}
-	}
+	victimVehicles := gameResources.Vehicles.Filter(urlValueInt(q, "victimBattleRatingMin"), urlValueInt(q, "victimBattleRatingMax"), q.Get("victimVehicleClass"), q.Get("victimVehicleCountry"))
 	// nil means no vehicle filter, empty means a filter that matches no vehicle
 	if victimVehicles != nil && len(victimVehicles) == 0 {
 		kq.QueryWithArbitrary("victim_vehicle", "false")

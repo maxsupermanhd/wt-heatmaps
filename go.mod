@@ -12,6 +12,7 @@ require (
 	github.com/maxsupermanhd/flexcorallib v0.0.0-20261005171452-af34253c3b3c
 	github.com/maxsupermanhd/go-flexutils v0.0.0-20260516211527-904038f0a13a
 	github.com/maxsupermanhd/lac/v2 v2.0.0-20250603135754-053986d885c5
+	github.com/maxsupermanhd/wrpl-inspector/v3 v3.0.1
 	github.com/rs/zerolog v1.35.1
 	github.com/shamaton/msgpack/v3 v3.2.3
 	golang.org/x/image v0.47.0

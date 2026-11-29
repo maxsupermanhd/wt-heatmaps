@@ -208,19 +208,13 @@ func getPreferences() (ret ingestPreferences, err error) {
 	if err != nil {
 		return
 	}
-	vehicles := map[string]int{}
-	for br := range vehicleEconomyCatalog.GetRankMax() {
-		for _, v := range vehicleEconomyCatalog.GetAllByRank(br) {
-			vehicles[strings.TrimPrefix(v, "tankmodels/")] = br
-		}
-	}
 	byBR := map[int]int{}
 	for v, c := range byVehicle {
-		br, ok := vehicles[strings.TrimPrefix(v, "tankmodels/")]
+		vehicle, ok := gameResources.Vehicles.Vehicles[strings.TrimPrefix(v, "tankmodels/")]
 		if !ok {
 			continue
 		}
-		byBR[br] = byBR[br] + c
+		byBR[vehicle.Rank] += c
 	}
 	reqBRsInternal := slices.SortedFunc(maps.Keys(byBR), func(a, b int) int {
 		return byBR[a] - byBR[b]

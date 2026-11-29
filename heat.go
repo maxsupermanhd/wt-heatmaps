@@ -7,7 +7,7 @@ import (
 	"image/color"
 	"iter"
 	"main/lib/killstorage-duckdb"
-	"main/lib/levelcoords"
+	"main/lib/wt"
 	"math"
 	"net/http"
 	"net/url"
@@ -82,7 +82,7 @@ func serveHeat(w http.ResponseWriter, r *http.Request) {
 	w.Write(out)
 }
 
-func renderTally(levelOffsets levelcoords.LevelCoords, tally iter.Seq[*killstorage.KillTally], q url.Values) []byte {
+func renderTally(levelOffsets wt.LevelCoords, tally iter.Seq[*killstorage.KillTally], q url.Values) []byte {
 	perf := time.Now()
 
 	areaW := float32(math.Abs(float64(levelOffsets.TankMap0[0] - levelOffsets.TankMap1[0])))

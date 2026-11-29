@@ -259,6 +259,7 @@ templ brSelector(name, empty string, battleRatingMax int) {
 
 type Vehicle struct {
 	ID        string
+	Name      string
 	Rank      int
 	IsPremium bool
 	IsEvent   bool
@@ -340,11 +341,11 @@ templ vehicleSlotIcon(v Vehicle) {
 }
 
 templ vehicleName(v Vehicle) {
-	<a href={ "https://wiki.warthunder.com/unit/" + v.ID } target="_blank">
+	<a href={ "https://wiki.warthunder.com/unit/" + v.ID } title={ v.ID } target="_blank">
 		if v.IsEvent {
-			<i>{ v.ID } </i>
+			<i>{ v.Name } </i>
 		} else {
-			{ v.ID }
+			{ v.Name }
 		}
 	</a>
 	if v.IsPremium {

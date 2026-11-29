@@ -9,6 +9,7 @@ import (
 	"main/frontend"
 	"main/lib/imagecolorsort"
 	killstorage "main/lib/killstorage-duckdb"
+	"main/lib/wt"
 	"os"
 	"os/signal"
 	"strconv"
@@ -17,6 +18,7 @@ import (
 	"github.com/maxsupermanhd/flexcorallib/fclcache"
 	goflexutils "github.com/maxsupermanhd/go-flexutils"
 	"github.com/maxsupermanhd/lac/v2"
+	"github.com/maxsupermanhd/wrpl-inspector/v3/wtcontent"
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
 	"gopkg.in/natefinch/lumberjack.v2"
@@ -75,14 +77,15 @@ func main() {
 		log.Fatal().Err(err).Msg("db connect")
 	}
 
-	log.Info().Msg("loading wpcost")
-	err = wpcostLoad()
+	log.Info().Msg("loading game resources")
+	gameDir, err := wtcontent.NewContentDirectory(cfg.GetDString("data", "gamePath"))
 	if err != nil {
-		log.Fatal().Err(err).Msg("wpcost load")
+		log.Fatal().Err(err).Msg("game files")
 	}
-
-	log.Info().Msg("loading level names")
-	initLevelNames()
+	gameResources, err = wt.LoadGameResources(gameDir)
+	if err != nil {
+		log.Fatal().Err(err).Msg("game resources load")
+	}
 
 	stopHttp := goflexutils.StartBackgroundRoutine(log.Logger, "http", httpRoutine)
 	stopIngest := goflexutils.StartBackgroundRoutine(log.Logger, "ingest", ingestRoutine)
