@@ -24,6 +24,7 @@ func isDefaultQuery(vals url.Values) bool {
 		"victimVehicleCountry":  "",
 		"sessionTimeMin":        "",
 		"sessionTimeMax":        "",
+		"sessionAgeDays":        "",
 		"x":                     "",
 		"z":                     "",
 		"r":                     "",
@@ -157,8 +158,17 @@ func buildKillQuery(q url.Values) killstorage.QueryConditions {
 		}
 		kq.QueryWithVictimVehicles(victimVehicles)
 	}
+	var sessionTimeMin time.Time
 	if val := urlValueInt(q, "sessionTimeMin"); val != nil {
-		kq.QueryWithSessionTimeMin(time.Unix(int64(*val), 0))
+		sessionTimeMin = time.Unix(int64(*val), 0)
+	}
+	if val := urlValueInt(q, "sessionAgeDays"); val != nil && *val > 0 {
+		if from := time.Now().AddDate(0, 0, -*val); from.After(sessionTimeMin) {
+			sessionTimeMin = from
+		}
+	}
+	if !sessionTimeMin.IsZero() {
+		kq.QueryWithSessionTimeMin(sessionTimeMin)
 	}
 	if val := urlValueInt(q, "sessionTimeMax"); val != nil {
 		kq.QueryWithSessionTimeMax(time.Unix(int64(*val), 0))

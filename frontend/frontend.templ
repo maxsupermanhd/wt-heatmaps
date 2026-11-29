@@ -183,6 +183,16 @@ templ Index(levels []LevelStat, battleRatingMax int) {
 						<span>s</span>
 					</div>
 					<small class="hint">First <i>spawns</i> actually occur at around 40 second mark, offset filters accordingly.</small>
+					<div class="ctlRow">
+						<label for="sessionAgeDays">Session</label>
+						<select id="sessionAgeDays" name="sessionAgeDays">
+							<option value="" selected>All</option>
+							<option value="7">Past 1 week</option>
+							<option value="14">Past 2 weeks</option>
+							<option value="30">Past 1 month</option>
+							<option value="60">Past 2 months</option>
+						</select>
+					</div>
 					@vehicleFilter("Killer", "killer", battleRatingMax)
 					@vehicleFilter("Victim", "victim", battleRatingMax)
 				</section>
