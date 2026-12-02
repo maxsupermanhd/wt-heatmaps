@@ -170,6 +170,7 @@ func renderTally(levelOffsets wt.LevelCoords, tally iter.Seq[*killstorage.KillTa
 		"Rendered by FlexCoral at thunder.nanachi.party",
 		"Data provided by Lux",
 		fmt.Sprintf("Data points: %d", totalN),
+		"CC BY-NC-SA 4.0",
 		time.Now().Round(0).String(),
 	)
 

@@ -5,6 +5,7 @@ import "runtime/debug"
 templ About() {
 	<div style="max-width: 700px; margin-left: auto; margin-right: auto; padding: 0.4em; border-radius: 0.5em; background: #111a;">
 		<p>
+			<h3>About the project</h3>
 			War Thunder Heatmaps is a small project aimed at revival of now defunct WT-Heatmaps project made by
 			<a href="https://github.com/Sgambe33">Sgambe33</a>. Everything you see on this website was made possible with
 			<a href="https://github.com/maxsupermanhd/wrpl-inspector">wrpl-inspector</a> and very helpful
@@ -26,6 +27,7 @@ templ About() {
 			Currently lines only show killer -> victim relation.
 		</p>
 		<p>
+			<h3>Contributions welcome</h3>
 			Any help is appreciated, feel free to reach out with your suggestions/ideas. At the moment everything is powered
 			by Golang and DuckDB.
 			It allows for a lot of data rendering options and I am open for suggestions and contributions.
@@ -34,18 +36,37 @@ templ About() {
 			Contact me if you want to discuss them and support the project.
 		</p>
 		<p>
+			<h3>Data sharing/integrating/usage</h3>
 			If you want to use images or data generated/stored by the website feel free to contact me to get API or database access.
 			Such access is completely free with only conditions being:
 			<ul>
-				<li>you are developing a public tool/website/bot that is not behind a paywall,</li>
-				<li>you are not fully reliant on an LLM/agent to do everything, you must have real skills and
-					a lot of motivation for me to consider giving you access.</li>
+				<li>you are developing a <b>public</b> tool/website/bot that is <b>not behind a paywall</b>,</li>
+				<li>
+					you are not fully reliant on an LLM/agent to do everything, you must have real skills and
+					a lot of motivation for me to consider giving you access.
+				</li>
 			</ul>
 			Do not be surprised if I completely ignore you in case of not meeting those requirements. No "private access",
 			"personal use" or similar nonsense. Everybody's private personal use is via the website - so improve it.
 		</p>
 		<p>
-			You can contact me via:
+			Due to significant demand I am publishing an archive snapshot of the heatmaps in an accessible format.
+			I will try to post one every month, poke me to do it if I forget.
+			<ul id="renders">
+				<li><a href="/static/heatmaps-redist-2026-12.tar.zst">heatmaps-redist-2026-12.tar.zst</a></li>
+			</ul>
+			Please note that <a href="/about#renders">WT-Heatmaps heat renders</a> © 2026 by <a href="https://thunder.nanachi.party/">Flexcoral</a>
+			<br/>
+			are licensed under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International</a>
+			<img src="https://mirrors.creativecommons.org/presskit/icons/cc.svg" alt="" style="max-width: 1em;max-height:1em;margin-left: .2em;"/>
+			<img src="https://mirrors.creativecommons.org/presskit/icons/by.svg" alt="" style="max-width: 1em;max-height:1em;margin-left: .2em;"/>
+			<img src="https://mirrors.creativecommons.org/presskit/icons/nc.svg" alt="" style="max-width: 1em;max-height:1em;margin-left: .2em;"/>
+			<img src="https://mirrors.creativecommons.org/presskit/icons/sa.svg" alt="" style="max-width: 1em;max-height:1em;margin-left: .2em;"/>
+			<br/>
+			Please read what license actually asks for before integrating/redistributing. Condition of not being behind a paywall applies.
+		</p>
+		<p>
+			<h3>Contacts</h3>
 			<ul>
 				<li><a href="https://discord.gg/2dTx8GdTj5">Discord</a> (@flexcoral ID 343418440423309314)</li>
 				<li>Telegram { "@flexcoral" } (you can use tg-ws-proxy on this domain)</li>
@@ -68,6 +89,9 @@ templ About() {
 			}
 		</p>
 	</div>
-	<img src="/static/nanachi-transparent.webp" style="position: fixed; bottom: 0; left 0; max-height: 50vh; max-width: 100vw; z-index: -2;"
-		title="Nanachi holding target practice cone-stabilized discarding-sabot tracered (TPCSDS-T) M324 shell"/>
+	<img
+		src="/static/nanachi-transparent.webp"
+		style="position: fixed; bottom: 0; left 0; max-height: 50vh; max-width: 100vw; z-index: -2;"
+		title="Nanachi holding target practice cone-stabilized discarding-sabot tracered (TPCSDS-T) M324 shell"
+	/>
 }
