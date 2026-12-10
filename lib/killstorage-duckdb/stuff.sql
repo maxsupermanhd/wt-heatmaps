@@ -54,3 +54,52 @@ cross join lateral (
 left join vehicle_names as vn on vn.id = p.vehicle
 group by vn.name
 order by s desc
+
+
+.mode duckbox
+.maxrows -1
+.output bias.txt
+with m as (
+  select unnest(map_values(content::json::map(varchar, struct(
+    "ID" varchar, "Name" varchar, "Country" varchar, "Class" varchar,
+    "Role" varchar, "Rank" int, "Premium" bool, "Event" bool)))) e
+  from read_text('vehicles.json')
+), k as (
+  select session, killer_team t, count(*) c from kills
+  where killer_team > 0 and victim_team > 0 and killer_team <> victim_team
+  group by all
+), p as (
+  select distinct session, killer_team t, killer_vehicle v from kills where killer_team > 0
+  union
+  select session, victim_team, victim_vehicle from kills where victim_team > 0
+), s as (select session, sum(c) total from k group by 1)
+select v, e.Name, e.Country, round(e.Rank / 3 + 1, 1) br, e.Premium, e.Event,
+  count(*) n, avg(coalesce(c, 0) / total) - .5 bias
+from p join s using (session) left join k using (session, t)
+left join m on 'tankmodels/' || e.ID = v
+group by all having n >= 1000
+order by bias desc;
+.output
+
+copy (
+with m as (
+  select unnest(map_values(content::json::map(varchar, struct(
+    "ID" varchar, "Name" varchar, "Country" varchar, "Class" varchar,
+    "Role" varchar, "Rank" int, "Premium" bool, "Event" bool)))) e
+  from read_text('vehicles.json')
+), k as (
+  select session, killer_team t, count(*) c from kills
+  where killer_team > 0 and victim_team > 0 and killer_team <> victim_team
+  group by all
+), p as (
+  select distinct session, killer_team t, killer_vehicle v from kills where killer_team > 0
+  union
+  select session, victim_team, victim_vehicle from kills where victim_team > 0
+), s as (select session, sum(c) total from k group by 1)
+select v, e.Name, e.Country, round(e.Rank / 3 + 1, 1) br, e.Premium, e.Event,
+  count(*) n, avg(coalesce(c, 0) / total) - .5 bias
+from p join s using (session) left join k using (session, t)
+left join m on 'tankmodels/' || e.ID = v
+group by all having n >= 1000
+order by bias desc
+) to 'bias.csv' (header);
