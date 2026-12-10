@@ -58,7 +58,7 @@ order by s desc
 
 .mode duckbox
 .maxrows -1
-.output bias.txt
+create temp table r as
 with m as (
   select unnest(map_values(content::json::map(varchar, struct(
     "ID" varchar, "Name" varchar, "Country" varchar, "Class" varchar,
@@ -79,9 +79,15 @@ from p join s using (session) left join k using (session, t)
 left join m on 'tankmodels/' || e.ID = v
 group by all having n >= 1000
 order by bias desc;
+copy r to 'bias-kills.csv' (header);
+.output bias-kills.txt
+select * from r order by bias desc;
 .output
 
-copy (
+
+.mode duckbox
+.maxrows -1
+create temp table r as
 with m as (
   select unnest(map_values(content::json::map(varchar, struct(
     "ID" varchar, "Name" varchar, "Country" varchar, "Class" varchar,
@@ -95,11 +101,19 @@ with m as (
   select distinct session, killer_team t, killer_vehicle v from kills where killer_team > 0
   union
   select session, victim_team, victim_vehicle from kills where victim_team > 0
-), s as (select session, sum(c) total from k group by 1)
+), s as (select session, sum(c) total from k group by 1),
+w as (
+  select v, coalesce(c, 0) / total sh
+  from p join s using (session) left join k using (session, t)
+)
 select v, e.Name, e.Country, round(e.Rank / 3 + 1, 1) br, e.Premium, e.Event,
-  count(*) n, avg(coalesce(c, 0) / total) - .5 bias
-from p join s using (session) left join k using (session, t)
-left join m on 'tankmodels/' || e.ID = v
+  count(*) n,
+  round(100 * avg((sh > .5)::int) filter (where sh <> .5), 2) winrate_pct,
+  round(avg(abs(2 * sh - 1)), 3) confidence
+from w left join m on 'tankmodels/' || e.ID = v
 group by all having n >= 1000
-order by bias desc
-) to 'bias.csv' (header);
+order by winrate_pct desc;
+copy r to 'bias-winrate.csv' (header);
+.output bias-winrate.txt
+select * from r order by winrate_pct desc;
+.output
