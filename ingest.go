@@ -204,6 +204,7 @@ func getPreferences() (ret ingestPreferences, err error) {
 	for i := range ret.reqMaps {
 		ret.reqMaps[i] = levelToLocalized(byLevel[i].LevelName)
 	}
+	ret.reqMaps = append(ret.reqMaps, cfg.GetDSSliceString([]string{}, "ingest", "additionalMaps")...)
 	byVehicle, err := ks.GetAmountsByVehicle(context.Background())
 	if err != nil {
 		return
