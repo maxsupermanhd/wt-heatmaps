@@ -54,15 +54,15 @@ func IngestCarveToKills(carve *ingestprotogen.Replay) (ret []Kill, err error) {
 		return ret, errors.New("carve.Light is nill")
 	}
 	if len(carve.SpawnSide) != 2 {
-		return nil, fmt.Errorf("SpawnSize has incorrect length: %d", len(carve.SpawnSide))
+		return nil, fmt.Errorf("SpawnSize has incorrect length: %d %#+v", len(carve.SpawnSide), carve.SpawnSide)
 	}
 	if carve.SpawnSide[0] == 0 || carve.SpawnSide[1] == 0 ||
 		carve.SpawnSide[0] == carve.SpawnSide[1] ||
 		carve.SpawnSide[0] > 2 || carve.SpawnSide[1] > 2 {
-		return nil, fmt.Errorf("SpawnSize looking funny: %v", carve.SpawnSide)
+		return nil, fmt.Errorf("SpawnSize looking funny: %#+v, gid %q", carve.SpawnSide, carve.Light.Id)
 	}
 	if carve.PosQuant == 0 {
-		return nil, errors.New("carve.PosQuant is zero")
+		return nil, fmt.Errorf("carve.PosQuant is zero, gid %q", carve.Light.Id)
 	}
 	sessionID, err := strconv.ParseUint(carve.Light.Id, 10, 64)
 	if err != nil {
@@ -80,17 +80,17 @@ func IngestCarveToKills(carve *ingestprotogen.Replay) (ret []Kill, err error) {
 		}
 		killerID, err := strconv.ParseUint(kill.OffenderUid, 10, 64)
 		if err != nil {
-			return ret, fmt.Errorf("parsing offender uid string %q: %w", kill.OffenderUid, err)
+			return ret, fmt.Errorf("parsing offender uid string %q: %w (%#+v)", kill.OffenderUid, err, kill)
 		}
 		victimID, err := strconv.ParseUint(kill.OffendedUid, 10, 64)
 		if err != nil {
-			return ret, fmt.Errorf("parsing offended uid string %q: %w", kill.OffendedUid, err)
+			return ret, fmt.Errorf("parsing offended uid string %q: %w (%#+v)", kill.OffendedUid, err, kill)
 		}
 		if len(kill.OffendedPos) != 3 {
-			return ret, fmt.Errorf("offended pos is not 3 elements: %v", kill.OffendedPos)
+			return ret, fmt.Errorf("offended pos is not 3 elements: %v %#+v", kill.OffendedPos, kill)
 		}
 		if len(kill.OffenderPos) != 3 {
-			return ret, fmt.Errorf("offender pos is not 3 elements: %v", kill.OffenderPos)
+			return ret, fmt.Errorf("offender pos is not 3 elements: %v %#+v", kill.OffenderPos, kill)
 		}
 		killerTeam, err := ingestCarveToKillsGetPlayerTeam(carve, kill.OffenderUid)
 		if err != nil {
@@ -101,7 +101,7 @@ func IngestCarveToKills(carve *ingestprotogen.Replay) (ret []Kill, err error) {
 			return ret, err
 		}
 		if killerTeam > 2 || victimTeam > 2 {
-			return ret, fmt.Errorf("victim or killer team oob %d %d", killerTeam, victimTeam)
+			return ret, fmt.Errorf("victim or killer team oob %d %d %#+v, gid %v", killerTeam, victimTeam, carve.Light.Id, kill)
 		}
 		if !strings.HasPrefix(strings.ToLower(kill.OffenderUnitId), "tankmodels/") {
 			continue
@@ -138,10 +138,10 @@ func ingestCarveToKillsGetPlayerTeam(carve *ingestprotogen.Replay, uid string) (
 		}
 		if p.Uid == uid {
 			if p.Team != 1 && p.Team != 2 {
-				return 0, fmt.Errorf("player %q has weird team: %d", uid, p.Team)
+				return 0, fmt.Errorf("player %q has weird team: %d, gid %v", uid, p.Team, carve.Light.Id)
 			}
 			return int(carve.SpawnSide[p.Team-1]), nil
 		}
 	}
-	return 0, fmt.Errorf("player was not found (%q)", uid)
+	return 0, fmt.Errorf("player was not found (%q), gid %v", uid, carve.Light.Id)
 }
