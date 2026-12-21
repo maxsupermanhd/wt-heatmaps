@@ -78,6 +78,12 @@ func IngestCarveToKills(carve *ingestprotogen.Replay) (ret []Kill, err error) {
 		if len(kill.OffenderUid) == 0 || kill.OffenderUid == "0" || kill.OffenderUid[0] == '-' {
 			continue
 		}
+		if !strings.HasPrefix(strings.ToLower(kill.OffenderUnitId), "tankmodels/") {
+			continue
+		}
+		if !strings.HasPrefix(strings.ToLower(kill.OffendedUnitId), "tankmodels/") {
+			continue
+		}
 		killerID, err := strconv.ParseUint(kill.OffenderUid, 10, 64)
 		if err != nil {
 			return ret, fmt.Errorf("parsing offender uid string %q: %w (%#+v)", kill.OffenderUid, err, kill)
@@ -102,12 +108,6 @@ func IngestCarveToKills(carve *ingestprotogen.Replay) (ret []Kill, err error) {
 		}
 		if killerTeam > 2 || victimTeam > 2 {
 			return ret, fmt.Errorf("victim or killer team oob %d %d %#+v, gid %v", killerTeam, victimTeam, carve.Light.Id, kill)
-		}
-		if !strings.HasPrefix(strings.ToLower(kill.OffenderUnitId), "tankmodels/") {
-			continue
-		}
-		if !strings.HasPrefix(strings.ToLower(kill.OffendedUnitId), "tankmodels/") {
-			continue
 		}
 		ret = append(ret, Kill{
 			Session:       sessionID,
