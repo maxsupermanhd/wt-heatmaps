@@ -78,6 +78,14 @@ func IngestCarveToKills(carve *ingestprotogen.Replay) (ret []Kill, err error) {
 		if len(kill.OffenderUid) == 0 || kill.OffenderUid == "0" || kill.OffenderUid[0] == '-' {
 			continue
 		}
+		if len(kill.OffendedPos) != 3 {
+			// return ret, fmt.Errorf("offended pos is not 3 elements: %v %#+v", kill.OffendedPos, kill)
+			continue
+		}
+		if len(kill.OffenderPos) != 3 {
+			// return ret, fmt.Errorf("offender pos is not 3 elements: %v %#+v", kill.OffenderPos, kill)
+			continue
+		}
 		if !strings.HasPrefix(strings.ToLower(kill.OffenderUnitId), "tankmodels/") {
 			continue
 		}
@@ -91,12 +99,6 @@ func IngestCarveToKills(carve *ingestprotogen.Replay) (ret []Kill, err error) {
 		victimID, err := strconv.ParseUint(kill.OffendedUid, 10, 64)
 		if err != nil {
 			return ret, fmt.Errorf("parsing offended uid string %q: %w (%#+v)", kill.OffendedUid, err, kill)
-		}
-		if len(kill.OffendedPos) != 3 {
-			return ret, fmt.Errorf("offended pos is not 3 elements: %v %#+v", kill.OffendedPos, kill)
-		}
-		if len(kill.OffenderPos) != 3 {
-			return ret, fmt.Errorf("offender pos is not 3 elements: %v %#+v", kill.OffenderPos, kill)
 		}
 		killerTeam, err := ingestCarveToKillsGetPlayerTeam(carve, kill.OffenderUid)
 		if err != nil {
