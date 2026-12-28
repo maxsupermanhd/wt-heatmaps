@@ -72,6 +72,8 @@ github.com/maxsupermanhd/go-flexutils v0.0.0-20260516211527-904038f0a13a h1:LI+6
 github.com/maxsupermanhd/go-flexutils v0.0.0-20260516211527-904038f0a13a/go.mod h1:itmv37NPPhPYC/FGR4QZiyb+TOvflAsksacgmoMwPIs=
 github.com/maxsupermanhd/lac/v2 v2.0.0-20250603135754-053986d885c5 h1:7NLoIKmnVaNYFyrpqq1dX0IJJtMowyP3Cx3su5YPy1c=
 github.com/maxsupermanhd/lac/v2 v2.0.0-20250603135754-053986d885c5/go.mod h1:KrZcC5JKenEugfceMWaBHrwh0BzSLWswNnednTwdaAQ=
+github.com/maxsupermanhd/oodle-go v0.0.0-20261228044420-e0750ab0d4cb h1:ZzpkZSDxL0Ll3VZPXNOfOLfNV6XJElCgfe4aaGqiO1I=
+github.com/maxsupermanhd/oodle-go v0.0.0-20261228044420-e0750ab0d4cb/go.mod h1:ELC9R/5QDzr9Cv8oqcz1vQpG1A26V3hkKfxnRsUJ5Uw=
 github.com/maxsupermanhd/wrpl-inspector/v3 v3.0.1 h1:zfn+6jcl69Dau83w8lQluquRmb3K5jjrrPzxfov1ptg=
 github.com/maxsupermanhd/wrpl-inspector/v3 v3.0.1/go.mod h1:xAkEYEU4Sw9itlfd5GJ7+MzTZSDgf/WOK/yMH4OQ/D4=
 github.com/microsoft/typescript-go v0.0.0-20260820064610-89d5d5b2849a h1:RUixEavFxfzraKDEkoR9akAUCBrYipnGZt6VAae2mus=

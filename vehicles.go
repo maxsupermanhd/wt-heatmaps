@@ -2,10 +2,10 @@ package main
 
 import (
 	"main/frontend"
-	"main/lib/wt"
+	"main/lib/shadowres"
 )
 
-var gameResources *wt.GameResources
+var gameResources *shadowres.Shadow
 
 func frontendVehicle(id string) frontend.Vehicle {
 	v, ok := gameResources.Vehicles.Vehicles[id]

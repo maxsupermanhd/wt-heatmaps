@@ -2,6 +2,7 @@ main
 logs/
 data/
 cache/
+shadow/
 config.json
 *.db
 *.wal

@@ -32,7 +32,6 @@ func serveHeat(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		log.Err(err).Msg("get level offsets")
 		w.WriteHeader(500)
-		w.Write([]byte(err.Error()))
 		return
 	}
 
@@ -65,9 +64,6 @@ func serveHeat(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		log.Err(err).Msg("get kills")
 		w.WriteHeader(500)
-		if _, err := w.Write([]byte(err.Error())); err != nil {
-			log.Err(err).Msg("write heat response")
-		}
 		return
 	}
 	out := renderTally(levelOffsets, func(yield func(*killstorage.KillTally) bool) {

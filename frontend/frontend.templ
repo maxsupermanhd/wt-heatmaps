@@ -71,6 +71,8 @@ type LevelStat struct {
 	Level        string
 	LevelDisplay string
 	Samples      int
+	Minimap      string
+	MinimapSmall string
 }
 
 templ Index(levels []LevelStat, battleRatingMax int) {
@@ -120,8 +122,8 @@ templ Index(levels []LevelStat, battleRatingMax int) {
 					<input id="settingsFormLevelInput" name="level" type="hidden"/>
 					<div popover="manual" id="levelSelector" class="mapList" role="listbox">
 						for _, v := range levels {
-							<button type="button" role="option" tabindex="-1" data-level={ v.Level } data-name={ v.LevelDisplay }>
-								<img src={ "/minimap/128/" + v.Level + ".png" } width="40" height="40" alt="" loading="lazy"/>
+							<button type="button" role="option" tabindex="-1" data-level={ v.Level } data-name={ v.LevelDisplay } data-minimap={ v.Minimap }>
+								<img src={ v.MinimapSmall } width="40" height="40" alt="" loading="lazy"/>
 								<span>{ v.LevelDisplay }</span>
 								<small>{ v.Samples }</small>
 							</button>

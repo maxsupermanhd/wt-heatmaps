@@ -16,7 +16,8 @@ document.getElementById("tankmapBrightnessSlider")!.addEventListener("input", (e
 });
 
 export function showMinimap(level: string) {
-	tankmap.setAttribute("href", "/minimap/2048/" + level + ".png");
+	const btn = document.querySelector<HTMLButtonElement>(`#levelSelector button[data-level="${CSS.escape(level)}"]`);
+	tankmap.setAttribute("href", btn?.dataset.minimap ?? "/minimap/2048/" + level + ".png");
 }
 
 // loadHeat returns false when the server gives no image

@@ -9,13 +9,12 @@ import (
 	"main/frontend"
 	"main/lib/imagecolorsort"
 	killstorage "main/lib/killstorage-duckdb"
-	"main/lib/wt"
+	"main/lib/shadowres"
 	"os"
 	"os/signal"
 	"strconv"
 
 	"github.com/maxsupermanhd/flexcorallib/fcl"
-	"github.com/maxsupermanhd/flexcorallib/fclcache"
 	goflexutils "github.com/maxsupermanhd/go-flexutils"
 	"github.com/maxsupermanhd/lac/v2"
 	"github.com/maxsupermanhd/wrpl-inspector/v3/wtcontent"
@@ -65,8 +64,18 @@ func main() {
 		}
 	}
 
-	cachedTankmaps = noerr(fclcache.NewFetchFileCache(cfg.GetDString("./cache/tankmaps/", "cacheTankmaps"), tankmapFetchB64LEV))
-	levelByColorSorter = noerr(imagecolorsort.NewImageColorSort(cfg.GetDString("./cache/tankmapcolors.json", "cacheTankmapColors"), tankmapFromCache))
+	levelByColorSorter = noerr(imagecolorsort.NewImageColorSort(cfg.GetDString("./cache/tankmapcolors.json", "cacheTankmapColors"), func(level string) ([]byte, error) {
+		t, ok := gameResources.TankMaps[level]
+		if !ok {
+			return nil, errors.New("no minimap")
+		}
+		f, err := gameResources.OpenMinimap("2048", t.Image)
+		if err != nil {
+			return nil, err
+		}
+		b, err := io.ReadAll(f)
+		return b, errors.Join(err, f.Close())
+	}))
 	frontend.LoadNotification(cfg.GetDString("notification.html", "notification"))
 
 	var err error
@@ -78,11 +87,11 @@ func main() {
 	}
 
 	log.Info().Msg("loading game resources")
-	gameDir, err := wtcontent.NewContentDirectory(cfg.GetDString("data", "gamePath"))
+	gameFiles, err := wtcontent.NewContentDirectory(cfg.GetDString("data", "gamePath"))
 	if err != nil {
 		log.Fatal().Err(err).Msg("game files")
 	}
-	gameResources, err = wt.LoadGameResources(gameDir)
+	gameResources, err = shadowres.Load(cfg.GetDString("./shadow/", "resourceShadow"), gameFiles)
 	if err != nil {
 		log.Fatal().Err(err).Msg("game resources load")
 	}

@@ -37,6 +37,8 @@ func getSortedLevelStats(ctx context.Context) ([]frontend.LevelStat, error) {
 			Samples: levelAmounts[slices.IndexFunc(levelAmounts, func(val killstorage.AmountsByLevelRow) bool {
 				return val.LevelName == levelName
 			})].Count,
+			Minimap:      minimapURL(levelName, "2048"),
+			MinimapSmall: minimapURL(levelName, "128"),
 		})
 	}
 	return levels, nil

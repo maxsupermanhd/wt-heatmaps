@@ -40,7 +40,7 @@ func makeHTTPServeMux() http.HandlerFunc {
 	mux.HandleFunc("GET /about/changelog", httpLog(compRender(frontend.Page(frontend.Changelog()))))
 	mux.HandleFunc("GET /waitroom/{p...}", httpLog(compRenderFn(seveWaitroom)))
 
-	mux.HandleFunc("GET /minimap/{size}/{k...}", serveCachedMinimaps)
+	mux.HandleFunc("GET /minimap/{size}/{k...}", serveMinimap)
 	mux.HandleFunc("GET /render/heat", httpLog(serveHeat))
 	mux.HandleFunc("GET /data/arrows", httpLog(serveAreaArrows))
 	mux.HandleFunc("GET /data/areastats", httpLog(compRenderFn(serveAreaStats)))
@@ -405,14 +405,16 @@ func serveDebugVehicles(w http.ResponseWriter, r *http.Request) {
 func serveDebugDuckdbMemory(w http.ResponseWriter, r *http.Request) {
 	ret, err := ks.DebugMemory(r.Context())
 	if err != nil {
+		log.Err(err).Msg("duckdb debug memory")
 		w.WriteHeader(http.StatusInternalServerError)
-		w.Write([]byte(err.Error() + "\n\n"))
 		return
 	}
 	w.WriteHeader(http.StatusOK)
 	e := json.NewEncoder(w)
 	e.SetIndent("", "\t")
-	e.Encode(ret)
+	if err := e.Encode(ret); err != nil {
+		log.Err(err).Msg("write duckdb debug memory")
+	}
 }
 
 func servePermaRedirect(location string) func(w http.ResponseWriter, r *http.Request) {

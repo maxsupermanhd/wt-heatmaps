@@ -25,7 +25,7 @@ func main() {
 	if inMinimapRsp.StatusCode != 200 {
 		panic(inMinimapRsp.Status)
 	}
-	inMinimap := noerr(png.Decode(inMinimapRsp.Body)).(*image.NRGBA)
+	inMinimap := noerr(png.Decode(inMinimapRsp.Body))
 	vals := url.Values{}
 	vals.Add(`level`, level)
 	vals.Add(`scoreIntensity`, `64`)
@@ -45,7 +45,7 @@ func main() {
 		log.Println("draw")
 		inHeat := noerr(png.Decode(rsp.Body)).(*image.NRGBA)
 		out := image.NewRGBA(inHeat.Rect)
-		draw.NearestNeighbor.Scale(out, out.Rect, inMinimap, inMinimap.Rect, draw.Over, nil)
+		draw.NearestNeighbor.Scale(out, out.Rect, inMinimap, inMinimap.Bounds(), draw.Over, nil)
 		draw.Draw(out, out.Rect, image.NewUniform(color.RGBA{A: 0xaa}), image.Point{}, draw.Over)
 		draw.Draw(out, out.Rect, inHeat, image.Point{}, draw.Over)
 		log.Println("copy")
