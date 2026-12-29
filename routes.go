@@ -92,7 +92,7 @@ func ensureCached(work http.HandlerFunc, checks ...fclcache.ValueCacheCommon) ht
 
 func seveWaitroom(w http.ResponseWriter, r *http.Request) templ.Component {
 	p := r.PathValue("p")
-	if p == "" || p[0] != '/' {
+	if p == "" || p[0] != '/' || strings.HasPrefix(p, "//") || strings.ContainsAny(p, "\\\t\r\n") {
 		w.Header().Add("Location", "/")
 		w.WriteHeader(http.StatusFound)
 		return nil
