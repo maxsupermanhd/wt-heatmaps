@@ -55,10 +55,16 @@ func getLevelOffsets(level string) (wt.LevelCoords, error) {
 func levelToLocalized(n string) string {
 	k := strings.TrimPrefix(n, "levels/")
 	k = strings.TrimSuffix(k, ".bin")
-	k, isWinter := strings.CutSuffix(k, "_snow")
-	name, ok := gameResources.LevelNames["location/"+k]
+	base, isWinter := strings.CutSuffix(k, "_snow")
+	name, ok := gameResources.LevelNames["location/"+base]
+	if isWinter {
+		winterName, hasWinterName := gameResources.LevelNames["location/"+k]
+		if hasWinterName && winterName != name {
+			return strings.TrimSuffix(winterName, " - tank battle")
+		}
+	}
 	if !ok {
-		log.Warn().Str("level", n).Str("k", k).Msg("unmatched locale name")
+		log.Warn().Str("level", n).Str("k", base).Msg("unmatched locale name")
 		return n
 	}
 	name = strings.TrimSuffix(name, " - tank battle")
