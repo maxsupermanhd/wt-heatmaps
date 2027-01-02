@@ -118,7 +118,10 @@ templ Index(levels []LevelStat, battleRatingMax int) {
 			<form id="settingsForm" class="controls">
 				<section class="ctlGroup">
 					<h3>Map</h3>
-					<input id="mapSearch" type="search" placeholder="Type a map name..." autocomplete="off" role="combobox" aria-controls="levelSelector" aria-expanded="false"/>
+					<div class="mapSearchBox">
+						<input id="mapSearch" type="search" placeholder="Type a map name..." autocomplete="off" role="combobox" aria-controls="levelSelector" aria-expanded="false"/>
+						<button type="button" id="mapSearchClear" class="iconBtn" aria-label="Clear the map name">✕</button>
+					</div>
 					<input id="settingsFormLevelInput" name="level" type="hidden"/>
 					<div popover="manual" id="levelSelector" class="mapList" role="listbox">
 						for _, v := range levels {
@@ -207,16 +210,19 @@ templ Index(levels []LevelStat, battleRatingMax int) {
 			</form>
 		</div>
 		<div id="areaPanel" class="areastats" popover>
-			<div class="areaHead">
-				<button type="button" id="areaSelectBtn">Select area</button>
-				<button type="button" id="areaClearBtn" disabled>Clear area</button>
-				<button type="button" id="areaCopyBtn" disabled>Copy link</button>
+			<div class="areaGrid">
+				<div class="areaButtons">
+					<button type="button" id="areaSelectBtn">Select area</button>
+					<button type="button" id="areaClearBtn" disabled>Clear area</button>
+					<button type="button" id="areaCopyBtn" disabled>Copy link</button>
+				</div>
+				<small class="hint">
+					Drag a box on the map to get the kills and deaths of every vehicle in it.
+					The data filters apply to the box as well.
+				</small>
+				<div id="areaGlyph"></div>
+				<div id="areaStatsResults" hx-sync="this:replace"></div>
 			</div>
-			<small class="hint">
-				Drag a box on the map to get the kills and deaths of every vehicle in it.
-				The data filters apply to the box as well.
-			</small>
-			<div id="areaStatsResults" hx-sync="this:replace"></div>
 		</div>
 	</div>
 	<script type="module" src={ StaticAssets.URL("dist/main.js") }></script>

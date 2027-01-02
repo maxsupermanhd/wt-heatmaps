@@ -85,10 +85,124 @@ body {
 	font-size: min(2.5rem, 7cqw);
 }
 
-/* one screen pixel wide at every zoom */
-#mapviewLines line {
-	stroke-width: 1px;
+/* a registered property holds a number. Without this, each use holds the full
+   text of the formula, and the styles are slow. */
+@property --v { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --out { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --x { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --y { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --len { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --u { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --gap { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --size { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --min { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --meet { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --from { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --to { syntax: "<number>"; inherits: true; initial-value: 0; }
+
+/* a group has one merged arrow. When the pointer is on the group, the exact arrow
+   of each link replaces it. Then the reach polygon also holds the pointer, so the
+   group stays open between its arrows. */
+.areaGroup .reach {
+	fill: none;
+	stroke-width: calc(2 * var(--margin) * var(--px) * 1px);
+	stroke-linejoin: round;
+	pointer-events: none;
+}
+
+.areaGroup:hover .reach {
+	pointer-events: all;
+}
+
+.areaGroup:hover .merged {
+	opacity: 0;
+}
+
+.areaLink .arrow {
+	display: none;
+}
+
+.areaGroup:hover .areaLink .arrow {
+	display: inline;
+	opacity: 1;
+}
+
+.areaGroup:has(.areaLink:hover) .areaLink:not(:hover) .arrow {
+	opacity: 0.25;
+}
+
+.areaLink .shape {
+	fill: none;
+	stroke: #ffe04a;
+	stroke-width: 2;
 	vector-effect: non-scaling-stroke;
+	pointer-events: all;
+}
+
+.areaLink .shape.case {
+	stroke: #0a0a0d;
+	stroke-width: 4;
+}
+
+/* x1 and y1 are the end at the box, and x2 and y2 are the end at the shape. --px
+   is the size of a screen pixel on the map. --v and --u are also screen pixels,
+   but they are less for a link that is too short for the ring and the heads. --min
+   keeps the smaller color visible. It is a full head, or half of one with no head. */
+.areaGroup .arrow {
+	--v: min(var(--px), var(--far) / (3 * var(--ring)));
+	--out: max(0, var(--ring) * var(--v) - var(--near));
+	--x: calc(var(--x1) + var(--cos) * var(--out) + var(--move-x) * var(--v));
+	--y: calc(var(--y1) + var(--sin) * var(--out) + var(--move-y) * var(--v));
+	--len: hypot(var(--x2) - var(--x), var(--y2) - var(--y));
+	--u: min(var(--px), var(--len) / (12 + 4 * (var(--w) + 4)));
+	--gap: calc(6 * var(--u));
+	--size: calc((var(--w) + 4) * var(--u));
+	--min: calc(var(--gap) + var(--least) * var(--size));
+	--meet: clamp(var(--min), var(--gap) + (1 - var(--share)) * (var(--len) - 2 * var(--gap)), var(--len) - var(--min));
+	transform: translate(calc(var(--x) * 1px), calc(var(--y) * 1px)) rotate(atan2(var(--y2) - var(--y), var(--x2) - var(--x)));
+	opacity: 0.5;
+	pointer-events: none;
+}
+
+/* each line goes from the meeting point to the inside of its head, or to the end
+   of the arrow when it has no head */
+.areaGroup .kills {
+	--from: var(--meet);
+	--to: calc(var(--len) - var(--gap) - var(--head, 1) * var(--size));
+	--tip: calc(var(--len) - var(--gap));
+	--turn: 1;
+	fill: #ff8f14;
+}
+
+.areaGroup .deaths {
+	--from: calc(var(--gap) + var(--head, 1) * var(--size));
+	--to: var(--meet);
+	--tip: var(--gap);
+	--turn: -1;
+	fill: #388fff;
+}
+
+.areaGroup .tail {
+	--head: 0;
+}
+
+.areaGroup .line {
+	transform: translateX(calc(var(--from) * 1px)) scale(max(0, var(--to) - var(--from)), calc(var(--w) * var(--u)));
+}
+
+.areaGroup .line.case {
+	fill: #0a0a0d;
+	transform: translateX(calc(var(--from) * 1px)) scale(max(0, var(--to) - var(--from)), calc((var(--w) + 2) * var(--u)));
+}
+
+.areaGroup .head {
+	transform: translateX(calc(var(--tip) * 1px)) scale(calc(var(--turn) * var(--size)));
+}
+
+.areaGroup .hover {
+	fill: none;
+	pointer-events: fill;
+	transform: translateX(calc(var(--gap) * 1px)) scale(calc(var(--len) - 2 * var(--gap)), var(--size));
 }
 
 .areaTable {
@@ -372,8 +486,27 @@ input::placeholder {
 }
 
 /* map picker: a search box, and the ranked list in a popover under it */
+.mapSearchBox {
+	position: relative;
+}
+
 #mapSearch {
 	width: 100%;
+	padding-right: 2.2rem;
+}
+
+#mapSearch::-webkit-search-cancel-button {
+	display: none;
+}
+
+#mapSearchClear {
+	position: absolute;
+	inset: 1px 1px 1px auto;
+	border: 0;
+}
+
+#mapSearch:is(:placeholder-shown, :disabled) + #mapSearchClear {
+	display: none;
 }
 
 .mapList {
@@ -424,11 +557,48 @@ input::placeholder {
 	background-color: #2a2a2a;
 }
 
-/* area stats: the two buttons on one row, the hint under them */
-.areaHead {
+/* area stats: the buttons, the hint and the totals are the left column, the
+   glyph is the right column, and the table is under both */
+.areaGrid {
+	display: grid;
+	grid-template: auto auto 1fr auto / minmax(0, 1fr) auto;
+}
+
+.areaGrid > .areaButtons,
+.areaGrid > .hint,
+#areaStatsResults > p {
+	grid-column: 1;
+}
+
+.areaButtons {
 	display: flex;
+	flex-wrap: wrap;
 	gap: 0.5rem;
 	margin-bottom: 0.4rem;
+}
+
+#areaGlyph {
+	grid-area: 1 / 2 / span 3;
+	align-self: center;
+	width: 7rem;
+	height: 7rem;
+	margin-left: 0.8rem;
+}
+
+/* an empty glyph keeps its cell, so a text with no element goes to the left */
+#areaGlyph:empty {
+	width: 0;
+	height: 0;
+	margin: 0;
+}
+
+/* the totals and the table are items of the grid */
+#areaStatsResults {
+	display: contents;
+}
+
+#areaStatsResults > table {
+	grid-column: 1 / -1;
 }
 
 #areaStatsResults > p {

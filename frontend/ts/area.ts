@@ -15,6 +15,7 @@ const copyBtnText = copyBtn.textContent;
 const selectRect = document.getElementById("areaSelect") as unknown as SVGRectElement;
 const areaResults = document.getElementById("areaStatsResults") as HTMLDivElement;
 const areaLines = document.getElementById("mapviewLines") as unknown as SVGGElement;
+const areaGlyph = document.getElementById("areaGlyph") as HTMLDivElement;
 
 let selectFrom: Point | null = null;
 // areaParams is the query of the last area load, and the query of its link
@@ -111,19 +112,24 @@ htmx.on(areaResults, "htmx:error", () => {
 	areaResults.textContent = "Failed";
 	setLoading("area", false);
 });
+// the response has the glyph of the panel too, as one query gives both
+function setLines(svg: string) {
+	// FUCK SVG FUCK SVG FUCK SVG FUCK SVG FUCK SVG FUCK SVG FUCK SVG FUCK SVG
+	areaLines.innerHTML = svg;
+	areaGlyph.replaceChildren(...areaLines.querySelectorAll("svg"));
+}
 // the lines get no error text, as the text is not SVG
 htmx.on(areaLines, "htmx:after:request", (e) => {
 	e.preventDefault();
 	setLoading("arrows", false);
 	if (e.detail.ctx.response!.status >= 400) {
-		areaLines.innerHTML = "";
+		setLines("");
 		return;
 	}
-	// FUCK SVG FUCK SVG FUCK SVG FUCK SVG FUCK SVG FUCK SVG FUCK SVG FUCK SVG
-	areaLines.innerHTML = e.detail.ctx.text!;
+	setLines(e.detail.ctx.text!);
 });
 htmx.on(areaLines, "htmx:error", () => {
-	areaLines.innerHTML = "";
+	setLines("");
 	setLoading("arrows", false);
 });
 
@@ -134,7 +140,7 @@ export function clearArea() {
 	setLoading("arrows", false);
 	selectRect.style.display = "none";
 	areaResults.innerHTML = "";
-	areaLines.innerHTML = "";
+	setLines("");
 	clearBtn.disabled = true;
 	copyBtn.disabled = true;
 }

@@ -18,6 +18,8 @@ const pointers = new Map<number, Point>();
 
 function setViewBox() {
 	svg.setAttribute("viewBox", `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
+	// the size of a screen pixel on the map, for the area arrows
+	svg.style.setProperty("--px", String(vb.w / (svg.clientWidth || 1)));
 }
 
 // fitViewBox shows the full map, centered. The view box takes the shape of the

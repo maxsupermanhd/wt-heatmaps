@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"image/color"
 	"main/frontend"
+	"main/lib/areaarrows"
 	"main/lib/staticassets"
 	"math"
 	"net/http"
@@ -153,57 +154,28 @@ func serveAreaArrows(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(500)
 		return
 	}
-	areaW := float32(math.Abs(float64(levelOffsets.TankMap0[0] - levelOffsets.TankMap1[0])))
-	areaH := float32(math.Abs(float64(levelOffsets.TankMap0[1] - levelOffsets.TankMap1[1])))
-	areaOffsetX := levelOffsets.TankMap0[0]
-	areaOffsetZ := levelOffsets.TankMap0[1]
-
-	const linesOpen = `<g stroke="#f11a" width="100%" height="100%" stroke-width="0.3" stroke-linecap="round">`
-	// a level with no tank map area gets no lines, as the scaling below would
+	// a level with no tank map area gets no drawing, as the scaling below would
 	// divide by zero
-	if areaW == 0 || areaH == 0 {
-		if _, err := fmt.Fprint(w, linesOpen+`</g>`); err != nil {
-			log.Err(err).Msg("write arrows response")
-		}
+	if levelOffsets.TankMap0[0] == levelOffsets.TankMap1[0] || levelOffsets.TankMap0[1] == levelOffsets.TankMap1[1] {
 		return
 	}
 
 	kq.QueryWithAreaRectangle(levelOffsets.TankMapAreaToWorld(box))
 
-	tally, err := ks.GetAreaArrows(r.Context(), kq)
+	mapX0, mapZ0, mapX1, mapZ1 := levelOffsets.TankMapAreaToWorld([4]float64{0, 1, 1, 0})
+	kills, directions, err := ks.GetAreaKills(r.Context(), kq, mapX0, mapZ0, mapX1, mapZ1)
 	if err != nil {
-		log.Err(err).Str("level", level).Msg("get area arrows")
+		log.Err(err).Str("level", level).Msg("get area kills")
 		w.WriteHeader(500)
 		return
 	}
 
-	// outputW := int(areaW)
-	// outputH := int(areaH)
-	// out := gg.NewContext(outputW, outputH)
-	// out.SetRGBA255(255, 30, 30, 255)
-
-	if _, err := fmt.Fprint(w, linesOpen); err != nil {
+	arrows := areaarrows.FindArrows(kills, box, mapX1-mapX0, mapZ1-mapZ0)
+	if _, err := fmt.Fprint(w, areaarrows.Glyph(directions), arrows.SVG()); err != nil {
 		log.Err(err).Msg("write arrows response")
 		return
 	}
-
-	totalN := 0
-	for _, v := range tally {
-		t1x := 0.25 + (math.Round(float64(float64((float32(v.FromX)-areaOffsetX)/areaW) * float64(2048))))
-		t1z := 0.25 + (math.Round(float64(float64(1-(float32(v.FromZ)-areaOffsetZ)/areaH) * float64(2048))))
-		t2x := 0.25 + (math.Round(float64(float64((float32(v.ToX)-areaOffsetX)/areaW) * float64(2048))))
-		t2z := 0.25 + (math.Round(float64(float64(1-(float32(v.ToZ)-areaOffsetZ)/areaH) * float64(2048))))
-
-		fmt.Fprintf(w, `<line x1="%v" y1="%v" x2="%v" y2="%v"></line>`, t1x, t1z, t2x, t2z)
-
-		// out.DrawLine(t1x, t1z, t2x, t2z)
-		// out.Stroke()
-		// out.SetRGBA(int(tx), int(tz), color.RGBA{R: 255, G: 30, B: 30, A: 255})
-		totalN++
-	}
-	fmt.Fprint(w, `</g>`)
-	// out.EncodePNG(w)
-	log.Info().Dur("perf", time.Since(perf)).Int("nPix", len(tally)).Int("nDp", totalN).Msg("heat")
+	log.Info().Dur("perf", time.Since(perf)).Int("kills", len(kills)).Int("links", len(arrows.Links)).Msg("area arrows")
 }
 
 const areaStatsLimit = 25

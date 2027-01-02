@@ -2,6 +2,7 @@
 // hidden level input and sends a change event from it.
 
 const mapSearch = document.getElementById("mapSearch") as HTMLInputElement;
+const mapSearchClear = document.getElementById("mapSearchClear") as HTMLButtonElement;
 const mapList = document.getElementById("levelSelector") as HTMLDivElement;
 const levelInput = document.getElementById("settingsFormLevelInput") as HTMLInputElement;
 type MapEntry = { btn: HTMLButtonElement; name: string; id: string };
@@ -101,9 +102,15 @@ mapSearch.addEventListener("keydown", (e) => {
 			mapSearch.blur();
 	}
 });
+mapSearchClear.addEventListener("click", () => {
+	mapSearch.value = "";
+	mapSearch.focus();
+	mapSearch.dispatchEvent(new Event("input", { bubbles: true }));
+});
 // mousedown would take the focus from the search box and close the list
 // before the click
 mapList.addEventListener("mousedown", (e) => e.preventDefault());
+mapSearchClear.addEventListener("mousedown", (e) => e.preventDefault());
 mapList.addEventListener("click", (e) => {
 	const btn = (e.target as Element).closest("button");
 	if (btn != null) {

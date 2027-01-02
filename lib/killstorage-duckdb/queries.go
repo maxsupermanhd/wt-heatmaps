@@ -6,10 +6,8 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"image"
 	"maps"
 	"slices"
-	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -334,77 +332,104 @@ order by sum(kills) + sum(deaths) desc`
 	})
 }
 
-type AreaArrow struct {
-	FromX int
-	FromZ int
-	ToX   int
-	ToZ   int
+// AreaKill is a kill with one end in the area and the other end outside of it.
+// The positions are whole meters from the corner of the map with the lowest
+// coordinates.
+type AreaKill struct {
+	Inside, Outside [2]int16
+	// Won is true when the killer is inside
+	Won bool
 }
 
-func (s *KillsStorage) GetAreaArrows(ctx context.Context, conds QueryConditions) ([]AreaArrow, error) {
+// AreaDirections counts events by the direction to the enemy. Index 0 is
+// centered on north, and the index grows clockwise.
+type AreaDirections struct {
+	Kills, Deaths [180]float64
+}
+
+// GetAreaKills gives the kills between the area and the rest of the map, and the
+// directions of all kills and deaths in the area. One query gives both, because
+// the scan of the kills is the slow part.
+func (s *KillsStorage) GetAreaKills(ctx context.Context, conds QueryConditions, mapX0, mapZ0, mapX1, mapZ1 float64) ([]AreaKill, *AreaDirections, error) {
 	if conds == nil {
-		return nil, errors.ErrUnsupported
+		return nil, nil, errors.ErrUnsupported
 	}
 	if !conds.HasAny("level", "mission") {
-		return nil, errors.New("specify either level or mission")
+		return nil, nil, errors.New("specify either level or mission")
 	}
 	if !conds.Has("areaRectangle") {
-		return nil, errors.New("no rectangle area specified")
+		return nil, nil, errors.New("no rectangle area specified")
 	}
-
-	areaHeat, err := s.GetKillCountsByCoord(ctx, conds)
+	qKillerCond, qVictimCond := conds.SeparatedConds()
+	qKillerIn, qVictimIn := QueryConditions{"areaRectangle": conds["areaRectangle"]}.SeparatedConds()
+	// the database driver makes an allocation for each row, so all the kills come
+	// in one text. Each kill is one integer, 4 times 15 bits and the won bit.
+	q := `
+with hits as materialized (
+	select killer_posx, killer_posz, victim_posx, victim_posz,
+		(true` + qKillerCond + `) as iskill, (true` + qVictimCond + `) as isdeath,
+		(true` + qKillerCond + `) and not (true` + qVictimIn + `) as won,
+		(true` + qVictimCond + `) and not (true` + qKillerIn + `) as lost,
+		round(degrees(ST_Azimuth(ST_Point(killer_posx, killer_posz), ST_Point(victim_posx, victim_posz))) / 2)::int % 180 as direction
+	from kills
+	` + conds.WhereCase() + ` and ((true` + qKillerCond + `) or (true` + qVictimCond + `))
+), pixels as (
+	select won, floor(round(killer_posx) - $X)::bigint as kx, floor(round(killer_posz) - $Z)::bigint as kz,
+		floor(round(victim_posx) - $X)::bigint as vx, floor(round(victim_posz) - $Z)::bigint as vz
+	from hits
+	where won or lost
+)
+select direction, null, count(*) filter (iskill), count(*) filter (isdeath)
+from hits
+where direction is not null
+group by direction
+union all
+select null, string_agg((kx << 46) + (kz << 31) + (vx << 16) + (vz << 1) + won::bigint, ' '), count(*), 0
+from pixels
+where least(kx, kz, vx, vz) >= 0 and greatest(kx, vx) < $W and greatest(kz, vz) < $H`
+	const maxSize = 1 << 15
+	q = strings.NewReplacer(
+		"$X", fmt.Sprint(mapX0), "$Z", fmt.Sprint(mapZ0),
+		"$W", fmt.Sprint(min(mapX1-mapX0, maxSize)), "$H", fmt.Sprint(min(mapZ1-mapZ0, maxSize)),
+	).Replace(q)
+	rows, err := s.db.QueryContext(ctx, q, conds.Args()...)
 	if err != nil {
-		return nil, err
+		return nil, nil, fmt.Errorf("query area kills: %w", err)
 	}
-
-	if len(areaHeat) == 0 {
-		return nil, nil
-	}
-
-	// the walk starts at the point with the most kills
-	sort.Slice(areaHeat, func(i, j int) bool {
-		return areaHeat[i].Kills > areaHeat[j].Kills
+	areaKills, directions := []AreaKill{}, &AreaDirections{}
+	var direction sql.NullInt32
+	var packed sql.NullString
+	var kills, deaths int
+	err = ForEachRow(rows, []any{&direction, &packed, &kills, &deaths}, func() error {
+		if direction.Valid {
+			directions.Kills[direction.Int32] = float64(kills)
+			// the killer is on the other side of the victim
+			directions.Deaths[(direction.Int32+90)%180] = float64(deaths)
+			return nil
+		}
+		if !packed.Valid {
+			return nil
+		}
+		areaKills = make([]AreaKill, 0, kills)
+		for text := range strings.SplitSeq(packed.String, " ") {
+			kill, err := strconv.ParseInt(text, 10, 64)
+			if err != nil {
+				return fmt.Errorf("parse kill: %w", err)
+			}
+			killer := [2]int16{int16(kill >> 46), int16(kill >> 31 & (maxSize - 1))}
+			victim := [2]int16{int16(kill >> 16 & (maxSize - 1)), int16(kill >> 1 & (maxSize - 1))}
+			if kill&1 == 1 {
+				areaKills = append(areaKills, AreaKill{Inside: killer, Outside: victim, Won: true})
+			} else {
+				areaKills = append(areaKills, AreaKill{Inside: victim, Outside: killer})
+			}
+		}
+		return nil
 	})
-	areaPoints := make([]image.Point, len(areaHeat))
-	for i := range areaHeat {
-		areaPoints[i] = image.Point{X: int(areaHeat[i].X), Y: int(areaHeat[i].Z)}
-	}
-
-	targetGroup := walkPoints(areaPoints, areaPoints[0], 9)
-
-	targetCoords := make([][]int32, len(targetGroup))
-	for i := range targetGroup {
-		targetCoords[i] = []int32{int32(targetGroup[i].X), int32(targetGroup[i].Y)}
-	}
-
-	qKillerCond, _ := conds.SeparatedConds()
-
-	q := `SELECT
-	  ROUND(k.killer_posx)::int AS killer_x,
-	  ROUND(k.killer_posz)::int AS killer_z,
-	  ROUND(k.victim_posx)::int AS victim_x,
-	  ROUND(k.victim_posz)::int AS victim_z,
-	  COUNT(k) AS count
-	FROM kills k
-	` + conds.WhereCase() + qKillerCond + ` and
-	NOT (k.victim_posx BETWEEN ? AND ? AND k.victim_posz BETWEEN ? AND ?) AND
-	  (ROUND(k.killer_posx)::int, ROUND(k.killer_posz)::int) IN (
-			SELECT a['unnest'][1], a['unnest'][2] FROM UNNEST(?::int[][]) a)
-	GROUP BY ROUND(k.killer_posx)::int, ROUND(k.killer_posz)::int, ROUND(k.victim_posx)::int, ROUND(k.victim_posz)::int
-	ORDER BY count DESC
-	LIMIT 10`
-	areaArgs := conds["areaRectangle"].Args
-	args := append(conds.Args(), areaArgs[0], areaArgs[1], areaArgs[2], areaArgs[3], targetCoords)
-	// log.Info().Msg(q + "\n\n" + spew.Sdump(args))
-	rows, err := s.db.QueryContext(ctx, q, args...)
 	if err != nil {
-		return nil, err
+		return nil, nil, fmt.Errorf("read area kills: %w", err)
 	}
-	return CollectRows(rows, func(row CollectableRow) (ret AreaArrow, err error) {
-		var d1 int
-		err = row.Scan(&ret.FromX, &ret.FromZ, &ret.ToX, &ret.ToZ, &d1)
-		return
-	})
+	return areaKills, directions, nil
 }
 
 type PosStat struct {
@@ -515,36 +540,4 @@ order by 2 desc`
 		return nil, err
 	}
 	return ret, nil
-}
-
-func walkPoints(group []image.Point, start image.Point, iters int) []image.Point {
-	inGroup := make(map[image.Point]bool, len(group))
-	for _, v := range group {
-		inGroup[v] = true
-	}
-	targetGroup := []image.Point{}
-	visited := map[image.Point]bool{start: true}
-	toVisit := []image.Point{start}
-	next := []image.Point{}
-	for len(toVisit) > 0 && iters > 0 {
-		iters--
-		for _, v := range toVisit {
-			if !inGroup[v] {
-				continue
-			}
-			targetGroup = append(targetGroup, v)
-			for _, v2 := range []image.Point{
-				{X: v.X - 1, Y: v.Y},
-				{X: v.X + 1, Y: v.Y},
-				{X: v.X, Y: v.Y - 1},
-				{X: v.X, Y: v.Y + 1}} {
-				if !visited[v2] {
-					visited[v2] = true
-					next = append(next, v2)
-				}
-			}
-		}
-		toVisit, next = next, toVisit[:0]
-	}
-	return targetGroup
 }
