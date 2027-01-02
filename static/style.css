@@ -359,6 +359,15 @@ input[type="range"] {
 	accent-color: #ddd;
 }
 
+input[readonly] {
+	width: 3.4rem;
+	padding: 0;
+	border: 0;
+	background: none;
+	text-align: right;
+	font-variant-numeric: tabular-nums;
+}
+
 input::placeholder {
 	color: #777;
 }

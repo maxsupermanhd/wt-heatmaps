@@ -135,6 +135,7 @@ templ Index(levels []LevelStat, battleRatingMax int) {
 				</section>
 				<section class="ctlGroup">
 					<h3>Display</h3>
+					/*
 					<div class="ctlRow">
 						<label for="scoreIntensity">Exposure</label>
 						<input id="scoreIntensity" name="scoreIntensity" type="number" value="32" min="1" max="255"/>
@@ -164,6 +165,17 @@ templ Index(levels []LevelStat, battleRatingMax int) {
 								<span>Fills the screen with the average, no matter how much data there is or how sure it is.</span>
 							</div>
 						</div>
+					</div>
+					*/
+					<div class="ctlRow">
+						<label for="percentileSlider" title="The percentile of the data that gets the full color">Exposure percentile</label>
+						<input id="percentileSlider" type="range" min="0" max="5" value="3" list="percentileSteps"/>
+						<input name="percentile" type="text" value="99.9" readonly tabindex="-1" aria-label="Chosen percentile"/>
+						<datalist id="percentileSteps">
+							for i, v := range []string{"95", "99", "99.5", "99.9", "99.99", "99.999"} {
+								<option value={ i } label={ v }></option>
+							}
+						</datalist>
 					</div>
 					<div class="ctlRow">
 						<label for="tankmapBrightnessSlider">Map brightness</label>

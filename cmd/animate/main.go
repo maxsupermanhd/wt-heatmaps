@@ -38,7 +38,9 @@ func main() {
 		vals.Set(`killTimeMax`, strconv.Itoa(offset+i*5+30))
 		u := `http://192.168.42.100:40124/render/heat?` + vals.Encode()
 		log.Println("GET " + u)
-		rsp := noerr(http.Get(u))
+		req := noerr(http.NewRequest(http.MethodGet, u, nil))
+		req.Header.Set(`Authorization`, `Bearer 91e7201f576e165d55f8078e84f3e05098c3afccf3b8b92094410bd4d8aa9447`)
+		rsp := noerr(http.DefaultClient.Do(req))
 		if rsp.StatusCode != 200 {
 			panic(rsp.Status)
 		}

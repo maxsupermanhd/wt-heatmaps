@@ -13,6 +13,9 @@ const mapSearch = document.getElementById("mapSearch") as HTMLInputElement;
 const mapList = document.getElementById("levelSelector") as HTMLDivElement;
 const loadBtn = document.getElementById("settingsSubmitBtn") as HTMLButtonElement;
 const loadBtnText = document.getElementById("settingsSubmitBtnText") as HTMLSpanElement;
+const percentileSlider = document.getElementById("percentileSlider") as HTMLInputElement;
+const percentile = form.elements.namedItem("percentile") as HTMLInputElement;
+const percentileSteps = Array.from(percentileSlider.list!.options, (o) => o.label);
 
 async function load(): Promise<boolean> {
 	const f = new FormData(form);
@@ -46,6 +49,11 @@ form.addEventListener("submit", (e) => {
 	}
 });
 
+percentileSlider.addEventListener("input", () => {
+	percentile.value = percentileSteps[percentileSlider.valueAsNumber]!;
+	percentile.dispatchEvent(new Event("input", { bubbles: true }));
+});
+
 form.addEventListener("input", (e) => {
 	if ((e.target as HTMLInputElement).name && levelInput.value != "") {
 		loadBtn.classList.add("pending");
@@ -72,6 +80,10 @@ if (sharedLevel != null) {
 			field.value = value;
 		}
 	}
+	if (!percentileSteps.includes(percentile.value)) {
+		percentile.value = percentile.defaultValue;
+	}
+	percentileSlider.value = String(percentileSteps.indexOf(percentile.value));
 	const mapBtn = mapList.querySelector<HTMLButtonElement>(`button[data-level="${CSS.escape(sharedLevel)}"]`);
 	mapSearch.value = mapBtn?.dataset.name ?? sharedLevel;
 	showMinimap(sharedLevel);
