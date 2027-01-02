@@ -1,7 +1,7 @@
 // the settings form: a load starts only from the Load button or a map pick,
 // because a filtered render keeps the server busy for a long time
 
-import { loadHeat, showMinimap } from "./heat.ts";
+import { loadHeat, showBrightness, showMinimap } from "./heat.ts";
 import { clearArea, loadArea } from "./area.ts";
 import { mapSize } from "./mapview.ts";
 import "./mappicker.ts";
@@ -65,32 +65,42 @@ levelInput.addEventListener("change", () => {
 	load();
 });
 
-// a link from the area Copy link button holds the form values and the area.
-// Opening it fills the form, then loads the map and the area as the user would.
-const shared = new URLSearchParams(location.search);
-const sharedLevel = shared.get("level");
-if (sharedLevel != null) {
-	// the browser can restore the form values of an earlier visit, and a field
-	// that is not in the link must have its default value
-	form.reset();
-	for (const [name, value] of shared) {
-		// u0, v0, u1 and v1 have no form field
-		const field = form.elements.namedItem(name) as HTMLInputElement | RadioNodeList | null;
-		if (field != null) {
-			field.value = value;
+// the browser can restore the form values of an earlier visit, with no input
+// event. Chromium does this after the load event, so the start waits for pageshow.
+window.addEventListener("pageshow", async () => {
+	// a link from the area Copy link button holds the form values and the area.
+	// Opening it fills the form, then loads the map and the area as the user would.
+	const shared = new URLSearchParams(location.search);
+	const isShared = shared.has("level");
+	if (isShared) {
+		// a field that is not in the link must have its default value
+		form.reset();
+		for (const [name, value] of shared) {
+			// u0, v0, u1 and v1 have no form field
+			const field = form.elements.namedItem(name) as HTMLInputElement | RadioNodeList | null;
+			if (field != null) {
+				field.value = value;
+			}
 		}
+		if (!percentileSteps.includes(percentile.value)) {
+			percentile.value = percentile.defaultValue;
+		}
+		percentileSlider.value = String(percentileSteps.indexOf(percentile.value));
+	} else {
+		percentile.value = percentileSteps[percentileSlider.valueAsNumber]!;
 	}
-	if (!percentileSteps.includes(percentile.value)) {
-		percentile.value = percentile.defaultValue;
+	showBrightness();
+	const level = levelInput.value;
+	if (level == "") {
+		return;
 	}
-	percentileSlider.value = String(percentileSteps.indexOf(percentile.value));
-	const mapBtn = mapList.querySelector<HTMLButtonElement>(`button[data-level="${CSS.escape(sharedLevel)}"]`);
-	mapSearch.value = mapBtn?.dataset.name ?? sharedLevel;
-	showMinimap(sharedLevel);
-	if ((await load()) && shared.has("u0")) {
+	const mapBtn = mapList.querySelector<HTMLButtonElement>(`button[data-level="${CSS.escape(level)}"]`);
+	mapSearch.value = mapBtn?.dataset.name ?? level;
+	showMinimap(level);
+	if (isShared && (await load()) && shared.has("u0")) {
 		loadArea(
 			{ x: Number(shared.get("u0")) * mapSize, y: Number(shared.get("v0")) * mapSize },
 			{ x: Number(shared.get("u1")) * mapSize, y: Number(shared.get("v1")) * mapSize },
 		);
 	}
-}
+}, { once: true });

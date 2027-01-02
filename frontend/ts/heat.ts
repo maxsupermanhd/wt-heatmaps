@@ -4,6 +4,7 @@ import { setLoading } from "./status.ts";
 
 const tankmap = document.getElementById("tankmap") as unknown as SVGImageElement;
 const heatImage = document.getElementById("heat") as unknown as SVGImageElement;
+const brightnessSlider = document.getElementById("tankmapBrightnessSlider") as HTMLInputElement;
 
 export type Heat = { params: URLSearchParams; w: number; h: number; url: string };
 
@@ -11,11 +12,23 @@ export type Heat = { params: URLSearchParams; w: number; h: number; url: string 
 export let heat: Heat | null = null;
 let heatLoad = 0;
 
-document.getElementById("tankmapBrightnessSlider")!.addEventListener("input", (e) => {
-	tankmap.style.filter = `brightness(${(e.target as HTMLInputElement).value}%)`;
-});
+export function showBrightness() {
+	tankmap.style.filter = `brightness(${brightnessSlider.value}%)`;
+}
+brightnessSlider.addEventListener("input", showBrightness);
+
+function clearHeat() {
+	if (heat != null) {
+		URL.revokeObjectURL(heat.url);
+		heat = null;
+		heatImage.removeAttribute("href");
+	}
+}
 
 export function showMinimap(level: string) {
+	if (heat?.params.get("level") != level) {
+		clearHeat();
+	}
 	const btn = document.querySelector<HTMLButtonElement>(`#levelSelector button[data-level="${CSS.escape(level)}"]`);
 	tankmap.setAttribute("href", btn?.dataset.minimap ?? "/minimap/2048/" + level + ".png");
 }
@@ -40,12 +53,8 @@ export async function loadHeat(params: URLSearchParams): Promise<boolean> {
 		if (load != heatLoad) {
 			return false;
 		}
-		// the minimap can show a different map now, so the old heat must go
-		if (heat != null) {
-			URL.revokeObjectURL(heat.url);
-			heat = null;
-			heatImage.removeAttribute("href");
-		}
+		// the old heat does not agree with the form values of this load
+		clearHeat();
 		setLoading("heat", false);
 		return false;
 	}

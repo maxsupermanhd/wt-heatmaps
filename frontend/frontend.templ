@@ -229,7 +229,7 @@ templ Index(levels []LevelStat, battleRatingMax int) {
 					<button type="button" id="areaCopyBtn" disabled>Copy link</button>
 				</div>
 				<small class="hint">
-					Drag a box on the map to get the kills and deaths of every vehicle in it.
+					Drag a box on the map to get the kills and deaths in it, and its most common vehicles.
 					The data filters apply to the box as well.
 				</small>
 				<div id="areaGlyph"></div>
@@ -291,23 +291,16 @@ type AreaVehicleStat struct {
 	Deaths  int
 }
 
-templ AreaStats(stats []AreaVehicleStat, widthMeters, heightMeters, total, limit int) {
+templ AreaStats(stats []AreaVehicleStat, widthMeters, heightMeters, totalVehicles, totalKills, totalDeaths int) {
 	<p>
 		Area { widthMeters } x { heightMeters } meters.
 		if len(stats) == 0 {
 			Nothing was killed here.
 		} else {
-			{{
-				var globKills, globDeaths int
-				for _, v := range stats {
-					globDeaths += v.Deaths
-					globKills += v.Kills
-				}
-			}}
-			{ total } data points. Average area K/D: { KillDeathRatio(globKills, globDeaths) }
-			if len(stats) == limit {
+			{ totalKills+totalDeaths } data points. Average area K/D: { KillDeathRatio(totalKills, totalDeaths) }
+			if totalVehicles > len(stats) {
 				<br/>
-				<small>Only the { limit } most common vehicles are listed.</small>
+				<small>The table lists the { len(stats) } most common of { totalVehicles } vehicles.</small>
 			}
 		}
 	</p>

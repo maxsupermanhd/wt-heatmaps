@@ -292,12 +292,17 @@ type VehicleAreaStat struct {
 	Deaths  int
 }
 
-func (s *KillsStorage) GetVehicleStatsByArea(ctx context.Context, conds QueryConditions, limit int) ([]VehicleAreaStat, error) {
+// AreaTotals counts all vehicles in the area, not only the listed ones
+type AreaTotals struct {
+	Vehicles, Kills, Deaths int
+}
+
+func (s *KillsStorage) GetVehicleStatsByArea(ctx context.Context, conds QueryConditions, limit int) (stats []VehicleAreaStat, totals AreaTotals, err error) {
 	if conds == nil {
-		return nil, errors.ErrUnsupported
+		return nil, totals, errors.ErrUnsupported
 	}
 	if !conds.HasAny("level", "mission") {
-		return nil, errors.New("specify either level or mission")
+		return nil, totals, errors.New("specify either level or mission")
 	}
 	qKillerCond, qVictimCond := conds.SeparatedConds()
 	q := `
@@ -312,7 +317,7 @@ with unpacked as (
 	` + conds.WhereCase() + qVictimCond + `
 	group by vehicle
 )
-select vehicle, sum(kills), sum(deaths)
+select vehicle, sum(kills), sum(deaths), count(*) over (), sum(sum(kills)) over (), sum(sum(deaths)) over ()
 from unpacked
 group by vehicle
 order by sum(kills) + sum(deaths) desc`
@@ -324,12 +329,13 @@ order by sum(kills) + sum(deaths) desc`
 	// log.Info().Msg(q + "\n\n" + spew.Sdump(args))
 	rows, err := s.db.QueryContext(ctx, q, args...)
 	if err != nil {
-		return nil, err
+		return nil, totals, err
 	}
-	return CollectRows(rows, func(row CollectableRow) (ret VehicleAreaStat, err error) {
-		err = row.Scan(&ret.Vehicle, &ret.Kills, &ret.Deaths)
+	stats, err = CollectRows(rows, func(row CollectableRow) (ret VehicleAreaStat, err error) {
+		err = row.Scan(&ret.Vehicle, &ret.Kills, &ret.Deaths, &totals.Vehicles, &totals.Kills, &totals.Deaths)
 		return
 	})
+	return stats, totals, err
 }
 
 // AreaKill is a kill with one end in the area and the other end outside of it.

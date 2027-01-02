@@ -12,10 +12,10 @@ templ API() {
 		<div>
 			<h3>GET /api/v1/region</h3>
 			<p>
-				Returns kill and death counts for top n vehicles by sample count.
+				Returns kill and death counts for the top 25 vehicles by sample count.
 				The box is given as fractions of the tank map, from 0 to 1.
 				<code>u</code> is the horizontal axis and <code>v</code> is the vertical axis.
-				This is effectively identical to frontend area select table.
+				This is effectively identical to frontend area select table. <code>level</code> is needed.
 			</p>
 			<p>
 				Query parameters:
@@ -36,9 +36,9 @@ templ API() {
 				Status codes:
 				<ul>
 					<li><code>200</code> the answer is in the body</li>
-					<li><code>204</code> the map is not known</li>
 					<li><code>400</code> a needed parameter is missing or malformed</li>
-					<li><code>500</code> something broke, let me know about it</li>
+					<li><code>403</code> the key is missing, or it does not give access to this endpoint</li>
+					<li><code>500</code> the map is not known, or something broke. If the map is correct, let me know about it</li>
 				</ul>
 			</p>
 			<p>
@@ -64,22 +64,32 @@ templ API() {
 			<p>
 				Provides a position summary: it's raw sample count for kills and deaths with
 				additional azimuths for entries where position with a victim or a killer. Collected data is
-				from 3x3 meter area centered on specified point.
+				from a circle with the radius <code>r</code> meters around the point <code>x</code>, <code>z</code>.
 			</p>
 			<p>
 				Query parameters: general kill query params as described on the bottom of the page.
+				<code>x</code>, <code>z</code>, <code>r</code> and one of <code>level</code> or <code>mission</code> are needed.
+			</p>
+			<p>
+				Status codes:
+				<ul>
+					<li><code>200</code> the answer is in the body</li>
+					<li><code>400</code> <code>level</code> and <code>mission</code> are missing</li>
+					<li><code>403</code> the key is missing, or it does not give access to this endpoint</li>
+					<li><code>500</code> <code>x</code>, <code>z</code> or <code>r</code> is missing or malformed, or something broke</li>
+				</ul>
 			</p>
 			<p>
 				Reply:
 				<pre>
 					{ `{
-  "angles": {
-    "deathsFrom": "Angle,Count;32,5;349,3;284,3;33,3;31,3;282,3;34,3;",
-    "toKills": "Angle,Count;283,20;284,16;347,12;349,10;286,10;32,9;282,9;30,7;350,6;33,6;36,5;"
+  "Tally": {
+    "Kills": 190,
+    "Deaths": 61
   },
-  "tally": {
-    "deaths": 61,
-    "kills": 190
+  "Angles": {
+    "ToKills": "Angle,Count;283,20;284,16;347,12;349,10;286,10;32,9;282,9;30,7;350,6;33,6;36,5;",
+    "DeathsFrom": "Angle,Count;32,5;349,3;284,3;33,3;31,3;282,3;34,3;"
   }
 }` }
 				</pre>

@@ -22,9 +22,13 @@ templ About() {
 			<br/>
 			Also clearly shows comically overpowered or absurd positions.
 			<br/>
-			When selecting area box it will query deaths from an arbitrary area based around
-			highest-count pixel in the selection and draw lines to where enemy was killed.
-			Currently lines only show killer -> victim relation.
+			When you select an area, arrows connect it to the places outside of it that have the most kills and deaths
+			against it. Yellow outlines show these places. The orange part of an arrow is the share of kills made from the area,
+			and the blue part is the share of deaths in it. Arrow heads point at the victims, and a thicker arrow has more kills.
+			One arrow can stand for a few places in about the same direction. Point at it to see an arrow for each place.
+			<br/>
+			The chart in the area panel shows the directions of all kills and deaths in the area, with north up.
+			Orange points to the victims of the area, and blue points to its killers.
 		</p>
 		<p>
 			<h3>Contributions welcome</h3>

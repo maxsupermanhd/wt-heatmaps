@@ -203,7 +203,7 @@ func serveAreaStats(w http.ResponseWriter, r *http.Request) templ.Component {
 	x0, z0, x1, z1 := levelOffsets.TankMapAreaToWorld(box)
 	kq.QueryWithAreaRectangle(x0, z0, x1, z1)
 
-	stats, err := ks.GetVehicleStatsByArea(r.Context(), kq, areaStatsLimit)
+	stats, totals, err := ks.GetVehicleStatsByArea(r.Context(), kq, areaStatsLimit)
 	if err != nil {
 		log.Err(err).Msg("get vehicle stats by area")
 		w.WriteHeader(500)
@@ -211,7 +211,6 @@ func serveAreaStats(w http.ResponseWriter, r *http.Request) templ.Component {
 	}
 
 	rows := make([]frontend.AreaVehicleStat, len(stats))
-	total := 0
 	for i, v := range stats {
 		vehicleName := strings.TrimPrefix(v.Vehicle, "tankmodels/")
 		rows[i] = frontend.AreaVehicleStat{
@@ -219,9 +218,8 @@ func serveAreaStats(w http.ResponseWriter, r *http.Request) templ.Component {
 			Kills:   v.Kills,
 			Deaths:  v.Deaths,
 		}
-		total += v.Kills + v.Deaths
 	}
-	return frontend.AreaStats(rows, int(math.Round(math.Abs(x1-x0))), int(math.Round(math.Abs(z1-z0))), total, areaStatsLimit)
+	return frontend.AreaStats(rows, int(math.Round(math.Abs(x1-x0))), int(math.Round(math.Abs(z1-z0))), totals.Vehicles, totals.Kills, totals.Deaths)
 }
 
 func servePosStat(w http.ResponseWriter, r *http.Request) {
@@ -281,7 +279,7 @@ func serveRegion(w http.ResponseWriter, r *http.Request) {
 
 	kq.QueryWithAreaRectangle(x0, z0, x1, z1)
 
-	stats, err := ks.GetVehicleStatsByArea(r.Context(), kq, areaStatsLimit)
+	stats, _, err := ks.GetVehicleStatsByArea(r.Context(), kq, areaStatsLimit)
 	if err != nil {
 		log.Err(err).Msg("get vehicle stats by area")
 		w.WriteHeader(500)
